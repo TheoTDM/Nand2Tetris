@@ -20,10 +20,10 @@ By project 11, source code written in a real (if small) high-level language comp
 
 **Rocket Escape** is project 9: an original arcade game written from scratch in Jack, running on the very computer architecture built in projects 1–11. The player pilots a rocket through obstacles with progressively narrower gaps, collecting fuel tanks to stay alive and shields for temporary protection, while a live status bar tracks fuel and score.
 
+Gameplay video: [[YouTube link here]](https://youtu.be/n4tQAXaZ_60)
+
 <img width="1041" height="513" alt="image" src="https://github.com/user-attachments/assets/262f6c4b-3116-4540-8b22-da4c1cbdc9fb" />
 
-
-Gameplay video: [[YouTube link here]](https://youtu.be/n4tQAXaZ_60)
 
 See [`09-high-level-language/`](09-high-level-language/) for the full writeup, source, and a short gameplay clip.
 
