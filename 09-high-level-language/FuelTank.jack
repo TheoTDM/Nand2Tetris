@@ -1,0 +1,135 @@
+class FuelTank {
+    field int x, y;         // Position coordinates
+    field int height;       // Height of fuel tank
+    field int height_current; // Current visible height
+    field int height_increment; // Amount to shift for each step
+    field int width; 
+    field int speed;
+
+    /** Constructs a new FuelTank */
+    constructor FuelTank new(int startX) {
+        let x = startX;
+        let y = -50;
+        let height = 16;    // Total height of the fuel tank
+        let width = 16;  
+        let height_increment = 1;
+        let height_current = height_increment;
+        return this;
+    }
+
+    /** Moves the fuel tank down */
+    method void moveDown() {
+        if ((y > -16) & (y < 215)) {  // 215 for status bar
+            do erase();
+        }
+        let y = y + height_increment;
+        if ((y > 0) & (y < 215)) {  // 215 for status bar
+            do draw();
+        }
+        return;
+    }
+
+    /** Draws the fuel tank at current position */
+    method void draw() {
+        var int memAddress;
+        if ((x < 0) | (x > 511)) { return; }
+        let memAddress = 16384 + (y * 32) + (x / 16);
+        if ((memAddress > 16384) | (memAddress = 16384) & (memAddress < 24576)) {
+            // column 0 - your provided pattern
+            do Memory.poke(memAddress, 6);
+            do Memory.poke(memAddress +32, 14);
+            do Memory.poke(memAddress +64, 60);
+            do Memory.poke(memAddress +96, 16368);
+            do Memory.poke(memAddress +128, 24800);
+            do Memory.poke(memAddress +160, -32);
+            do Memory.poke(memAddress +192, -32);
+            do Memory.poke(memAddress +224, -1056);
+            do Memory.poke(memAddress +256, -3616);
+            do Memory.poke(memAddress +288, -7968);
+            do Memory.poke(memAddress +320, -7968);
+            do Memory.poke(memAddress +352, -7968);
+            do Memory.poke(memAddress +384, -7968);
+            do Memory.poke(memAddress +416, -3616);
+            do Memory.poke(memAddress +448, -32);
+            do Memory.poke(memAddress +480, -32);
+            return;
+        }
+        return;
+    }
+
+    /** Erases the fuel tank */
+    method void erase() {
+        var int memAddress, i;
+        // Check if x coordinate is within valid range
+        if ((x < 0) | (x > 511)) { return; }
+        
+        let memAddress = 16384 + (y * 32) + (x / 16);
+        let i = 0;
+        
+        // Only poke memory if address is within screen bounds
+        if ((memAddress > 16384) & (memAddress < 24576)) {
+            while (i < 16) {
+                do Memory.poke(memAddress + (i * 32), 0);
+                let i = i + 1;
+            }
+        }
+        return;
+    }
+
+
+    /** Handles collision with rocket and immediate cleanup */
+    method boolean handleCollision(Rocket rocket) {
+        if (collidesWithRocket(rocket)) {
+            do erase();  // Immediately erase the fuel tank
+            return true;
+        }
+        return false;
+    }
+
+    /** Previous collidesWithRocket method remains as helper method */
+    method boolean collidesWithRocket(Rocket rocket) {
+        var int rocketX, rocketY;
+        var int rocketLeft, rocketRight, rocketTop, rocketBottom;
+        var int tankLeft, tankRight, tankTop, tankBottom;
+
+        let rocketX = rocket.getX();
+        let rocketY = rocket.getY();
+        
+        // Rocket collision box
+        let rocketLeft = rocketX -6;
+        let rocketRight = rocketX + 16;
+        let rocketTop = rocketY;
+        let rocketBottom = rocketY + 16;
+        
+        // Fuel tank collision box
+        let tankLeft = x;
+        let tankRight = x + width;
+        let tankTop = y;
+        let tankBottom = y + height;
+        
+        // return false;
+        if ((rocketRight > tankLeft) & 
+            (rocketLeft < tankRight) & 
+            (rocketBottom > tankTop) & 
+            (rocketTop < tankBottom)) {
+            return true;
+        }
+        return false;
+    }
+
+    /** Gets current Y position */
+    method int getY() {
+        return y;
+    }
+
+    /** Gets X position */
+    method int getX() {
+        return x;
+    }
+
+    /** Disposes of the fuel tank */
+    method void dispose() {
+        do Memory.deAlloc(this);
+        return;
+    }
+}

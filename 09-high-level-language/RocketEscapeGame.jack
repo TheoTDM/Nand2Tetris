@@ -1,0 +1,557 @@
+class RocketEscapeGame {
+    //StatusBar
+    field StatusBar statusBar;
+    //Rocket
+    field Rocket rocket;           
+    field int direction;
+    //Obstacle         
+    field Array obstacles;           
+    field int count_obstacles;      
+    field int dist_between_obstacles;
+    field int dist_after_last_obstacle; 
+    field int moves;             
+    field int total_obstacles;       
+    field int obstcale_gap;
+    field int min_gap_limit;
+    //FuelTank
+    field Array fuelTanks;
+    field int fuelTankCount;
+    field int obstaclesSinceFuelTank;
+    field int fuelTankFrequency;
+    field int fuelTanksCollected;  
+    field int fuelTankVolume; 
+    field int distanceToNextFuelTank;  
+    field int rocketFuelTank; 
+    field int maxFuelCapacity;
+    //Shield
+    field Array shields;  
+    field int shieldsCount;
+    field int shieldsCollected;
+    field int distanceToNextShield;
+    field int rocketShield;  
+    field int shieldDuration;
+    field int shieldShift;
+    field boolean rocketShieldState;
+    field int maxShieldDuration;
+    field int shieldFrequency;
+
+
+    /** Constructor for the RocketEscapeGame */
+    constructor RocketEscapeGame new() {
+        // Initialize the status bar to display game stats
+        let statusBar = StatusBar.new();
+
+        // Initialize the rocket and its direction
+        let rocket = null;  // Rocket will be instantiated during game initialization
+        let direction = 0;  // Rocket starts stationary (no movement)
+
+        // Initialize obstacle-related fields
+        let obstacles = Array.new(10);  // Maximum of 10 obstacles at a time
+        let count_obstacles = 0;        // Start with no obstacles
+        let dist_between_obstacles = 100;  // Default distance between obstacles
+        let dist_after_last_obstacle = 0;  // Distance since the last obstacle was created
+        let moves = 1;  // Counter for moves, used to adjust difficulty
+        let total_obstacles = 0;  // Total obstacles passed by the player
+        let obstcale_gap = 90;  // Initial gap size between obstacles
+        let min_gap_limit = 41;  // Minimum allowed gap size for increasing difficulty
+
+        // Initialize fuel tank-related fields
+        let fuelTanks = Array.new(5);  // Maximum of 5 fuel tanks on screen at once
+        let fuelTankCount = 0;  // Start with no fuel tanks
+        let obstaclesSinceFuelTank = 0;  // Tracks obstacles passed since the last fuel tank
+        let fuelTankFrequency = 2;  // Spawn a fuel tank every 2 obstacles
+        let fuelTanksCollected = 0;  // Tracks the number of fuel tanks collected
+        let distanceToNextFuelTank = 50;  // Distance until the next fuel tank spawns
+        let rocketFuelTank = 1000;  // Initial fuel level of the rocket
+        let fuelTankVolume = 300;  // Amount of fuel gained per tank
+        let maxFuelCapacity = 1000;  // Maximum fuel capacity for the rocket
+
+        // Initialize shield-related fields
+        let shields = Array.new(4);  // Maximum of 4 shields on screen at once
+        let shieldsCount = 0;  // Start with no shields
+        let shieldsCollected = 0;  // Tracks the number of shields collected
+        let distanceToNextShield = 50;  // Distance until the next shield spawns
+        let rocketShield = 0;  // Initial shield duration
+        let shieldDuration = 300;  // Duration added per shield
+        let shieldShift = 1;  // Counter to track shield frequency adjustment
+        let rocketShieldState = false;  // Indicates if the rocket currently has an active shield
+        let maxShieldDuration = 300;  // Maximum shield duration allowed
+        let shieldFrequency = 5;  // Spawn a shield every 5 obstacles
+
+        // Return the constructed game instance
+        return this;
+    }
+
+    /** Moves the rocket in the current direction */
+    method void moveRocket() {
+        if (direction = 3) { do rocket.moveLeft(); }
+        if (direction = 4) { do rocket.moveRight(); }
+        return;
+    }
+
+    /** Main game loop */
+    method void run() {
+        var char key;
+        var boolean exit;
+        var boolean first_obstcales_passed;
+        do initializeGameState();
+        do waitForGameToStart();
+    
+        let exit = false;
+        let first_obstcales_passed = false;
+        
+        while (~exit) {
+            // First while loop: wait for key press
+            while (key = 0) {
+                let key = Keyboard.keyPressed();
+                do moveRocket();
+                do draw();  // Update obstacles
+                
+                // Check for collision if the rocket doesnt have shield
+                if ((findCollision()) & (rocketShield = 0))  {
+                    let exit = true;
+                    do GameOver(0);
+                    return;
+                }
+                // Check for Fuel left
+                if (rocketFuelTank < 1){
+                    let exit = true;
+                    do GameOver(1);
+                    return;
+                }
+                //check the state and update accordingly
+                do rocketShieldState();
+
+                do Sys.wait(1);
+            }
+            
+            // Handle key presses
+            if (key = 81) { let exit = true; }      // q key
+            if (key = 130) { let direction = 3; }   // left arrow
+            if (key = 132) { let direction = 4; }   // right arrow
+            
+            // Second while loop: wait for key release
+            while (~(key = 0)) {
+                let key = Keyboard.keyPressed();
+                do moveRocket();
+                do draw();  // Update obstacles
+                
+                // Check for collision if the rocket doesnt have shield
+                if ((findCollision()) & (rocketShield = 0)) {
+                    let exit = true;
+                    do GameOver(0);
+                    return;
+                }
+                // Check for Fuel left
+                if (rocketFuelTank < 1){
+                    let exit = true;
+                    do GameOver(1);
+                    return;
+                }
+                //check the state and update accordingly                
+                do rocketShieldState();
+
+                do Sys.wait(1);
+            }
+
+            // Update moves for obstacle gap adjustment
+            let moves = moves + 1;
+            // Stop moving 
+            let direction = 0;
+        }
+        return;
+    }
+
+    /* Display the reason of Death and the players score */ 
+    method void GameOver(int causeOfDeath){ //0 for OBSTACLE COLLUTSION, 1 for OUT OF FUEL!
+        do Screen.clearScreen();
+        
+        if (causeOfDeath = 0){
+            do Output.moveCursor(10,17);
+            do Output.printString("GAME OVER! - OBSTACLE COLLUTSION!");
+        }
+        else{  // then causeOfDeath = OUT OF FUEL!
+            do Output.moveCursor(10,21);
+            do Output.printString("GAME OVER! - OUT OF FUEL!");
+        }
+        do Output.moveCursor(12,29);
+        do Output.printString("SCORE:");
+        do Output.moveCursor(12,35);
+        do Output.printInt(total_obstacles);
+        return;
+    }
+
+    /* Wait for the game to start */
+    method void waitForGameToStart() {
+        var char key;
+        let key = Keyboard.keyPressed();
+        while (key = 0) {
+            do Sys.wait(10);
+            let key = Keyboard.keyPressed();
+        }
+        do Screen.clearScreen();
+        //Initial StatusBar
+        do statusBar.InitializeStatusBar();
+        return;
+    }
+
+
+
+    /* Initializes game state */
+    method void initializeGameState() {
+        var Obstacle obstacle;
+        var int i;
+        let i = 0;
+
+        do displayStartScreen();
+        
+        do rocket.dispose();   //check if needed
+        let rocket = Rocket.new(242, 208);  //put in display
+        let direction = 0;
+
+        while (i < count_obstacles) {
+            let obstacle = obstacles[i];
+            do obstacle.dispose();
+            let i = i + 1;
+        }
+
+        let count_obstacles = 0;
+        let total_obstacles = 0;
+        let moves = 1;
+        let dist_after_last_obstacle = dist_between_obstacles;
+        return;
+    }
+
+    /* handels the switching of the rocket shield - ON or OFF */
+    method void rocketShieldState() {
+        if ((rocketShield > 0) & (~rocketShieldState)){
+            do rocket.changeShieldState();
+            do rocket.cleanBackground();
+            do rocket.erase();
+            let rocketShieldState = true;
+        }
+        if ((rocketShield = 0) & (rocketShieldState)){
+            do rocket.changeShieldState();
+            do rocket.cleanBackground();
+            let rocketShieldState = false;
+        }
+        return;
+    }
+
+    /** Display message*/
+    method void displayStartScreen() {
+        do Screen.clearScreen();
+        do Output.moveCursor(10, 1);
+        do Output.printString("USE THE L/R ARROWS TO ESCAPE THE OBSTACLES AND SAVE THE ROCKET!");
+        do Output.moveCursor(12, 23);
+        do Output.printString("DONT FORGET TO FUEL!");
+        do Output.moveCursor(20, 21);
+        do Output.printString("<  <  <");
+        do Output.moveCursor(20, 36);
+        do Output.printString(">  >  >");
+        return;
+    }
+
+    /** Draw all game elements */
+    method void draw() {
+        do statusBar.Update(total_obstacles, rocketFuelTank, rocketShield);
+        do shiftObstaclesDown();
+        do disposeUnseenObstacle();
+        do createNewObstacle();
+        do manageFuelTanks(); 
+        do manageShields();
+        do rocket.draw();
+        // reduce rocketFuelTank
+        let rocketFuelTank = rocketFuelTank - 1;
+        // reduce rocketShield
+        if(rocketShield > 0){
+            let rocketShield = rocketShield - 1;
+        }
+        
+        return;
+    }
+
+    /** Move obstacles down */
+    method void shiftObstaclesDown() {
+        var Obstacle obstacle;
+        var int i;
+        let i = 0;
+        while (i < count_obstacles) {
+            let obstacle = obstacles[i];
+            do obstacle.draw();
+            do obstacle.moveDown();
+            let i = i + 1;
+        }
+        return;
+    }
+
+    /** Removes an obstacles */
+    method void disposeUnseenObstacle() {
+        var int i;
+        var Obstacle obstacle;
+        if (count_obstacles = 0) { return; }
+        let obstacle = obstacles[0];
+        if (obstacle.getHeightCurrent() < 1) {
+            do obstacle.dispose();
+            let count_obstacles = count_obstacles - 1;
+            let i = 0;
+            while (i < count_obstacles) {
+                let obstacles[i] = obstacles[i+1];
+                let i = i + 1;
+            }
+        }
+        return;
+    }
+
+    /** Create a new obstacles */
+    method void createNewObstacle() {
+        var Obstacle obstacle;
+        if (dist_after_last_obstacle = dist_between_obstacles) {
+            let obstacles[count_obstacles] = Obstacle.new(moves, obstcale_gap);
+            let count_obstacles = count_obstacles + 1;
+            let obstaclesSinceFuelTank = obstaclesSinceFuelTank + 1;
+            let dist_after_last_obstacle = 0;
+            if (count_obstacles > 2){
+                let total_obstacles = total_obstacles + 1;
+            }
+            if (obstcale_gap > min_gap_limit){
+                let obstcale_gap = obstcale_gap -1;  // make the next gap smaller
+            }
+        } else {
+            let obstacle = obstacles[0];
+            let dist_after_last_obstacle = dist_after_last_obstacle + obstacle.getHeightIncrement();
+        }
+        return;
+    }
+        
+    /* Manages all aspects of the fuel tanks in the game */
+    method void manageFuelTanks() {
+
+        var FuelTank fuelTank;  // Temporary variable to hold the current fuel tank being processed
+        var FuelTank tempTank;  // Temporary variable for creating a new fuel tank
+        var int i, randomX;     // Loop counter and random x-coordinate for spawning new tanks
+        
+        // Handle existing fuel tanks
+        let i = 0;
+        while (i < fuelTankCount) {  // Iterate through all active fuel tanks
+            let fuelTank = fuelTanks[i];  // Get the current fuel tank
+
+            // Move the fuel tank downward if there are obstacles on screen
+            if (count_obstacles > 0) {
+                do fuelTank.moveDown();
+            }
+            
+            // Check if the rocket collides with the fuel tank
+            if (fuelTank.handleCollision(rocket)) {
+                // Increment the count of collected fuel tanks
+                let fuelTanksCollected = fuelTanksCollected + 1;
+
+                // Update the rocket's fuel level
+                if ((rocketFuelTank + fuelTankVolume) > maxFuelCapacity) {
+                    let rocketFuelTank = maxFuelCapacity;
+                } else {
+                    let rocketFuelTank = rocketFuelTank + fuelTankVolume;
+                }
+
+                // Dispose of the collected fuel tank and remove it from the list
+                do fuelTank.dispose();
+                do removeFuelTank(i);
+                let i = i - 1;  // Adjust the loop counter 
+            } else {
+                // Remove fuel tank if it reaches bottom of the screen
+                if (fuelTank.getY() > 255) {
+                    do fuelTank.dispose();
+                    do removeFuelTank(i);
+                    let i = i - 1;  // Adjust the loop counter 
+                }
+            }
+
+            let i = i + 1;  // Move to the next fuel tank
+        }
+
+    // create new fuel tanks if conditions are met
+        if ((total_obstacles > 0) & ((total_obstacles - ((total_obstacles / fuelTankFrequency) * fuelTankFrequency)) = 0) & (dist_after_last_obstacle = 0) & (fuelTankCount < 5)) {
+                let randomX = ((moves * 31) + (total_obstacles * 17)) & 511;  // Use more prime numbers and full screen width
+                // Ensure minimum safe distance from edges (adjust tank width)
+                if (randomX < 20) { let randomX = 20; }
+                if (randomX > 492) { let randomX = 492; }  // 512 - 20
+        
+                let tempTank = FuelTank.new(randomX);
+                let fuelTanks[fuelTankCount] = tempTank;
+                //do tempTank.setSpeed(obstacle.getHeightIncrement());
+                let fuelTankCount = fuelTankCount + 1;
+                let distanceToNextFuelTank = dist_between_obstacles;
+        }
+    
+    return;
+    }
+
+    /* Manages all aspects of the shields in the game */
+    method void removeFuelTank(int index) {
+        var int i;
+        let i = index;
+        while (i < (fuelTankCount - 1)) {
+            let fuelTanks[i] = fuelTanks[i + 1];
+            let i = i + 1;
+        }
+        let fuelTankCount = fuelTankCount - 1;
+        return;
+    }
+
+    method void manageShields() {
+        var Shield shield;       // Temporary variable to hold the current shield being processed
+        var Shield tempShield;   // Temporary variable for creating a new shield
+        var int i, randomX;      // Loop counter and random x-coordinate for spawning new shields
+
+        // Handle existing shields
+        let i = 0;
+        while (i < shieldsCount) {  // Iterate through all active shields
+            let shield = shields[i];  // Get the current shield
+
+            // Move the shield downward if there are obstacles on screen
+            if (count_obstacles > 0) {
+                do shield.moveDown();
+            }
+
+            // Check if the rocket collides with the shield
+            if (shield.handleCollision(rocket)) {
+                // Increment the count of collected shields
+                let shieldsCollected = shieldsCollected + 1;
+
+                // Update the rocket's shield duration
+                if ((rocketShield + shieldDuration) > maxShieldDuration) {
+                    let rocketShield = maxShieldDuration;
+                } else {
+                    let rocketShield = rocketShield + shieldDuration;
+                }
+
+                // Dispose of the collected shield and remove it from the list
+                do shield.dispose();
+                do removeShield(i);
+                let i = i - 1;  // Adjust the loop counter as the list has shrunk
+            } else {
+                // Remove shield if it moves off the bottom of the screen
+                if (shield.getY() > 255) {
+                    do shield.dispose();
+                    do removeShield(i);
+                    let i = i - 1;  // Adjust the loop counter as the list has shrunk
+                }
+            }
+
+            let i = i + 1;  // Move to the next shield
+        }
+
+        // creat new shields if conditions are met
+        if ((total_obstacles > 0) & ((total_obstacles - ((total_obstacles / shieldFrequency) * shieldFrequency)) = 0) & (dist_after_last_obstacle = 0) & (shieldsCount < 4)) {
+                let randomX = ((moves * 17) + (total_obstacles * 11)) & 511;  // Use more prime numbers and full screen width
+                // Ensure minimum safe distance from edges (adjust tank width)
+                if (randomX < 20) { let randomX = 20; }
+                if (randomX > 492) { let randomX = 492; }  // 512 - 20
+        
+                let tempShield = Shield.new(randomX);
+                let shields[shieldsCount] = tempShield;
+                //do tempTank.setSpeed(obstacle.getHeightIncrement());
+                let shieldsCount = shieldsCount + 1;
+                let distanceToNextShield = dist_between_obstacles;   
+            }
+            //let shieldShift = shieldShift + 1;  // Increment the shield shift counter
+
+        return;
+    }
+
+    /** removes a spacific shield */
+    method void removeShield(int index) {
+        var int i;
+        let i = index;
+        while (i < (shieldsCount - 1)) {
+            let shields[i] = shields[i + 1];
+            let i = i + 1;
+        }
+        let shieldsCount = shieldsCount - 1;
+        return;
+    }
+  
+
+
+    /** Check collision with a obstacle */
+    method boolean collides(Obstacle obstacle) {
+        var int rocketX;
+        var int rocketY;
+        var int rocketRight;
+        var int rocketLeft;
+        var int rocketTop;
+        var int rocketBottom;
+
+        let rocketX = rocket.getX();
+        let rocketY = rocket.getY();
+        
+        // Calculate the actual collision box of the rocket
+        let rocketLeft = rocketX - 6;      
+        let rocketRight = rocketX + 16;    
+        let rocketTop = rocketY;       
+        let rocketBottom = rocketY + 16;   
+        
+        // Check horizontal collision
+        if (rocketLeft < obstacle.getGapLeft()) { // Left obstacle collision
+            if (rocketRight > 0) { // If rocket overlaps with left obstacle
+                if (rocketTop < (obstacle.getYOffset() + obstacle.getHeightCurrent())){
+                    if(rocketBottom > obstacle.getYOffset()) {
+                        return true;
+                    }
+                }
+            }
+        }
+        
+        if (rocketRight > obstacle.getGapRight()) { // Right obstacle collision
+            if (rocketLeft < 511) { // If rocket overlaps with right obstacle
+                if (rocketTop < (obstacle.getYOffset() + obstacle.getHeightCurrent())){
+                    if(rocketBottom > obstacle.getYOffset()) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Check for collisions with obstacles */
+    method boolean findCollision() {
+        var Obstacle obstacle;
+        var int i;
+        let i = 0;
+        while (i < count_obstacles) {
+            let obstacle = obstacles[i];
+            if (collides(obstacle)) {
+                return true;
+            }
+            let i = i + 1;
+        }
+        return false;
+    }
+
+    /** Dispose of game objects */
+    method void dispose() {
+        var Obstacle obstacle;
+        var FuelTank fuelTank;
+        var int i;
+        let i = 0;
+        while (i < count_obstacles) {
+            let obstacle = obstacles[i];
+            do obstacle.dispose();
+            let i = i + 1;
+        }
+        
+        // Dispose of fuel tanks
+        let i = 0;
+        while (i < fuelTankCount) {
+            let fuelTank = fuelTanks[i];
+            do fuelTank.dispose();
+            let i = i + 1;
+        }
+        do fuelTanks.dispose();
+        //do scoreboard.dispose();
+        do rocket.dispose();
+        do Memory.deAlloc(this);
+        return;
+    }
+}

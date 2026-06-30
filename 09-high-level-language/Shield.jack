@@ -1,0 +1,132 @@
+class Shield {
+    field int x, y;         // Position coordinates
+    field int height;       // Height of the shield
+    field int height_current; // Current visible height
+    field int height_increment; // Amount to shift for each step
+    field int width; 
+    field int speed;
+
+    /** Constructs a new Shield */
+    constructor Shield new(int startX) {
+        let x = startX;
+        let y = -50;
+        let height = 16;    // Total height of the shield
+        let width = 16;  
+        let height_increment = 1;
+        let height_current = height_increment;
+        return this;
+    }
+
+    /** Moves the shield down */
+    method void moveDown() {
+        if ((y > -16) & (y < 215)) {  // 215 for status bar
+            do erase();
+        }
+        let y = y + height_increment;
+        if ((y > 0) & (y < 215)) {  
+            do draw();
+        }
+        return;
+    }
+
+    /** Draws the shield at the current position */
+    method void draw() {
+        var int memAddress;
+        if ((x < 0) | (x > 511)) { return; }
+        let memAddress = 16384 + (y * 32) + (x / 16);
+        if ((memAddress > 16384) | (memAddress = 16384) & (memAddress < 24576)) {
+            // Draw the shield pattern
+            do Memory.poke(memAddress, 32766);
+            do Memory.poke(memAddress +32, -1);
+            do Memory.poke(memAddress +64, -16381);
+            do Memory.poke(memAddress +96, -14365);
+            do Memory.poke(memAddress +128, -12301);
+            do Memory.poke(memAddress +160, -16333);
+            do Memory.poke(memAddress +192, -12301);
+            do Memory.poke(memAddress +224, -12301);
+            do Memory.poke(memAddress +256, -13309);
+            do Memory.poke(memAddress +288, -12301);
+            do Memory.poke(memAddress +320, -6169);
+            do Memory.poke(memAddress +352, 28686);
+            do Memory.poke(memAddress +384, 14364);
+            do Memory.poke(memAddress +416, 7224);
+            do Memory.poke(memAddress +448, 4080);
+            do Memory.poke(memAddress +480, 2016);
+        }
+        return;
+    }
+
+    /** Erases the shield */
+    method void erase() {
+        var int memAddress, i;
+        // Check if x coordinate is within valid range
+        if ((x < 0) | (x > 511)) { return; }
+        
+        let memAddress = 16384 + (y * 32) + (x / 16);
+        let i = 0;
+        
+        // Only poke memory if address is within screen bounds
+        if ((memAddress > 16384) & (memAddress < 24576)) {
+            while (i < 16) {
+                do Memory.poke(memAddress + (i * 32), 0);
+                let i = i + 1;
+            }
+        }
+        return;
+    }
+
+    /** Handles collision with rocket and immediate cleanup */
+    method boolean handleCollision(Rocket rocket) {
+        if (collidesWithRocket(rocket)) {
+            do erase();  // Immediately erase the shield
+            return true;
+        }
+        return false;
+    }
+
+    /** Checks if the shield collides with the rocket */
+    method boolean collidesWithRocket(Rocket rocket) {
+        var int rocketX, rocketY;
+        var int rocketLeft, rocketRight, rocketTop, rocketBottom;
+        var int shieldLeft, shieldRight, shieldTop, shieldBottom;
+
+        let rocketX = rocket.getX();
+        let rocketY = rocket.getY();
+        
+        // Rocket collision box
+        let rocketLeft = rocketX -6;
+        let rocketRight = rocketX + 16;
+        let rocketTop = rocketY;
+        let rocketBottom = rocketY + 20;
+        
+        // Shield collision box
+        let shieldLeft = x;
+        let shieldRight = x + width;
+        let shieldTop = y;
+        let shieldBottom = y + height;
+        
+        if ((rocketRight > shieldLeft) & 
+            (rocketLeft < shieldRight) & 
+            (rocketBottom > shieldTop) & 
+            (rocketTop < shieldBottom)) {
+            return true;
+        }
+        return false;
+    }
+
+    /** Gets the current Y position of the shield */
+    method int getY() {
+        return y;
+    }
+
+    /** Gets the current X position of the shield */
+    method int getX() {
+        return x;
+    }
+
+    /** Disposes of the shield */
+    method void dispose() {
+        do Memory.deAlloc(this);
+        return;
+    }
+}

@@ -1,0 +1,200 @@
+class Rocket {
+   field int x, y; // screen location of the top-left corner
+   field int moveStep;  
+   field boolean shieldOn;
+
+   constructor Rocket new(int ax, int ay) {
+      let x = ax;
+      let y = ay;
+      let moveStep = 8;
+      let shieldOn = false;
+      do draw();
+      return this;
+   }
+
+   /* Erases the rocket by clearing memory */
+   method void erase() {
+      var int memAddress, i;
+      let memAddress = 16384 + ((y) * 32) + (x / 16);
+      
+      if(~shieldOn){
+         // Clear two words (columns) for each row of the rocket
+         let i = 0;
+         while (i < 21) {  // Number of rows in rocket
+            do Memory.poke(memAddress + (i * 32), 0);      
+            do Memory.poke(memAddress + (i * 32) + 1, 0);  
+            let i = i + 1;
+         }
+      }
+      else{
+         let i = 0;
+         while (i < 25) {  // Number of rows in rocketShieldOn
+            do Memory.poke(memAddress + (i * 32), 0);      
+            do Memory.poke(memAddress + (i * 32) + 1, 0);
+            let i = i + 1;
+         }
+      }
+      return;
+   }
+
+   /* Moves the rocket left by the step size, ensuring it stays within bounds */
+   method void moveLeft() {
+      if (x > 18) {
+         do erase();
+         let x = x - moveStep;
+         do draw();
+      }
+      return;
+   }
+
+   /* Moves the rocket right by the step size, ensuring it stays within bounds */
+   method void moveRight() {
+      if ((x + 22) < 512) {
+         do erase();  // Clear current position
+         let x = x + moveStep;
+         do draw();   // Draw at new position
+      }
+      return;
+   }
+
+   /* Cleans the background of the rocket area */
+   method void cleanBackground() {
+      do Screen.setColor(false);
+      do Screen.drawRectangle(x - 8 , y, x + 28, y + 29);
+      return;
+   }
+
+   /* Toggles the shield state on or off */
+   method void changeShieldState(){
+      let shieldOn = ~shieldOn; 
+      return;
+   }
+
+   /* Draws the rocket on screan without shield on */
+   method void draw() {
+      var int memAddress;
+      let memAddress = 16384 + ((y) * 32) + (x / 16);
+      if (~shieldOn){
+         // column 0
+         do Memory.poke(memAddress, 24576);
+         do Memory.poke(memAddress +32, -28672);
+         do Memory.poke(memAddress +64, 2048);
+         do Memory.poke(memAddress +96, -1024);
+         do Memory.poke(memAddress +128, 1024);
+         do Memory.poke(memAddress +160, -1024);
+         do Memory.poke(memAddress +192, -1024);
+         do Memory.poke(memAddress +224, 25600);
+         do Memory.poke(memAddress +256, 25600);
+         do Memory.poke(memAddress +288, 25600);
+         do Memory.poke(memAddress +320, 25600);
+         do Memory.poke(memAddress +352, 25600);
+         do Memory.poke(memAddress +384, 25600);
+         do Memory.poke(memAddress +416, 25600);
+         do Memory.poke(memAddress +448, -3072);
+         do Memory.poke(memAddress +480, -1024);
+         do Memory.poke(memAddress +512, -4096);
+         do Memory.poke(memAddress +544, -2048);
+         do Memory.poke(memAddress +576, -3072);
+         do Memory.poke(memAddress +608, 27136);
+         do Memory.poke(memAddress +640, -27392);
+         // column 1
+         do Memory.poke(memAddress +65, 1);
+         do Memory.poke(memAddress +97, 3);
+         do Memory.poke(memAddress +129, 2);
+         do Memory.poke(memAddress +161, 3);
+         do Memory.poke(memAddress +193, 3);
+         do Memory.poke(memAddress +225, 2);
+         do Memory.poke(memAddress +257, 2);
+         do Memory.poke(memAddress +289, 2);
+         do Memory.poke(memAddress +321, 2);
+         do Memory.poke(memAddress +353, 2);
+         do Memory.poke(memAddress +385, 2);
+         do Memory.poke(memAddress +417, 2);
+         do Memory.poke(memAddress +449, 2);
+         do Memory.poke(memAddress +481, 3);
+         do Memory.poke(memAddress +513, 0);
+         do Memory.poke(memAddress +545, 1);
+         do Memory.poke(memAddress +577, 2);
+         do Memory.poke(memAddress +609, 5);
+         do Memory.poke(memAddress +641, 10);
+      }
+      else{
+         do Memory.poke(memAddress, 32766);
+         do Memory.poke(memAddress +32, -32767);
+         do Memory.poke(memAddress +64, -32383);
+         do Memory.poke(memAddress +96, -32191);
+         do Memory.poke(memAddress +128, -31711);
+         do Memory.poke(memAddress +160, -28687);
+         do Memory.poke(memAddress +192, -30703);
+         do Memory.poke(memAddress +224, -28687);
+         do Memory.poke(memAddress +256, -28687);
+         do Memory.poke(memAddress +288, -30319);
+         do Memory.poke(memAddress +320, -30319);
+         do Memory.poke(memAddress +352, -30319);
+         do Memory.poke(memAddress +384, -30319);
+         do Memory.poke(memAddress +416, -30319);
+         do Memory.poke(memAddress +448, -30319);
+         do Memory.poke(memAddress +480, -30319);
+         do Memory.poke(memAddress +512, -29743);
+         do Memory.poke(memAddress +544, -28687);
+         do Memory.poke(memAddress +576, -31807);
+         do Memory.poke(memAddress +608, -30751);
+         do Memory.poke(memAddress +640, -29743);
+         do Memory.poke(memAddress +672, -27223);
+         do Memory.poke(memAddress +704, -21931);
+         do Memory.poke(memAddress +736, -32767);
+         do Memory.poke(memAddress +768, 32766);
+      }
+      return;
+   }
+
+   /* Draws the rocket on screan with shield on */
+   method void drawShieldOn() {
+      var int memAddress; 
+      let memAddress = 16384 + ((y) * 32) + (x / 16);
+      // column 0
+      do Memory.poke(memAddress, 32766);
+      do Memory.poke(memAddress +32, -32767);
+      do Memory.poke(memAddress +64, -32383);
+      do Memory.poke(memAddress +96, -32191);
+      do Memory.poke(memAddress +128, -31711);
+      do Memory.poke(memAddress +160, -28687);
+      do Memory.poke(memAddress +192, -30703);
+      do Memory.poke(memAddress +224, -28687);
+      do Memory.poke(memAddress +256, -28687);
+      do Memory.poke(memAddress +288, -30319);
+      do Memory.poke(memAddress +320, -30319);
+      do Memory.poke(memAddress +352, -30319);
+      do Memory.poke(memAddress +384, -30319);
+      do Memory.poke(memAddress +416, -30319);
+      do Memory.poke(memAddress +448, -30319);
+      do Memory.poke(memAddress +480, -30319);
+      do Memory.poke(memAddress +512, -29743);
+      do Memory.poke(memAddress +544, -28687);
+      do Memory.poke(memAddress +576, -31807);
+      do Memory.poke(memAddress +608, -30751);
+      do Memory.poke(memAddress +640, -29743);
+      do Memory.poke(memAddress +672, -27223);
+      do Memory.poke(memAddress +704, -21931);
+      do Memory.poke(memAddress +736, -32767);
+      do Memory.poke(memAddress +768, 32766);
+      return;
+   }
+
+   /* Returns the x-coordinate of the rocket */
+   method int getX() {
+        return x;
+   }
+
+   /* Returns the y-coordinate of the rocket */
+   method int getY() {
+       return y;
+   }
+
+   /* Deallocates memory used by the rocket */
+   method void dispose() {
+      do Memory.deAlloc(this);
+      return;
+   }
+   
+}

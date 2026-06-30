@@ -1,0 +1,134 @@
+class StatusBar {
+    //FuelTank
+    field int fuelBarHight;       // Height of bars
+    field int fuelBarLength;       // Length of bars
+    field int xFuel, yFuel;         // Position coordinates
+    field int currentFuelTank;      // Current Fuel Voulume in rocket
+    field int fuelTankDicreasment;  // The amounts fuel/Shield deacresed that is aquivilent to 1 pixels
+    //Shield
+    field int shieldBarHight;     
+    field int shieldBarLength;      
+    field int xShield, yShield;         
+    field int currentShieldLeft;     
+    field int shieldDicreasment;
+    field boolean shieldOn;
+    field boolean initialShieldOn;
+
+    /** Constructs a new Statisbar */
+    constructor StatusBar new() {
+        //FuelTank
+        let fuelBarHight = 15;
+        let fuelBarLength = 135;
+        let xFuel = 82;
+        let yFuel = 241;
+        let currentFuelTank = 1000;
+        let fuelTankDicreasment = currentFuelTank / fuelBarLength + 1;
+        //Shield
+        let shieldBarHight = 15;
+        let shieldBarLength = 125;
+        let xShield = 313;
+        let yShield = 241;
+        let currentShieldLeft = 0;
+        let shieldDicreasment = 300 / shieldBarLength + 1;  // Use shield duration (300) as max value
+        let shieldOn = false;
+        let initialShieldOn = false;
+        return this;
+    }
+
+    /** Constructs a new FuelTank */
+    method void InitializeStatusBar() {
+        // display total score (obstacles past)
+        do Output.moveCursor(22,55);
+        do Output.printString("SCORE: "); 
+        // display feul remaining
+        do Output.moveCursor(22,1);
+        do Output.printString("FUEL: ");
+        // display shield remainig
+        do Output.moveCursor(22,28);
+        do Output.printString("SHIELD: ");
+        // Top line
+        do Screen.setColor(true);
+        do Screen.drawRectangle(0, 238, 510, 239);
+        // Fuel bar / starts with fuel tank
+        do Screen.setColor(true);
+        do Screen.drawRectangle(xFuel, yFuel, xFuel + fuelBarLength, yFuel + fuelBarHight);
+        return;
+    }
+
+    /** Moves the fuel tank down */
+    method void Update(int total_obstacles, int rocketFuelTank, int rocketShield) { 
+        var boolean newShieldState;
+        //set background of fuel to white so coming down a digit will be erased
+        do Screen.setColor(false);
+        do Screen.drawRectangle(45, 240, 80, 256);     
+        // display score (number of obstacles passed)
+        do Output.moveCursor(22,61); 
+        do Output.printInt(total_obstacles);
+        // dispaly fuel left
+        do Output.moveCursor(22,6);  
+        do Output.printInt(rocketFuelTank);
+        do drawFuelBar(rocketFuelTank);
+        // Handle shield display only when state changes
+        let newShieldState = rocketShield > 0;
+        if (~(newShieldState = shieldOn) | ~(initialShieldOn)) {  // Only update if state changed
+            do Screen.setColor(false);
+            do Screen.drawRectangle(276, 240, 311, 256);  // Clear previous text
+            do Output.moveCursor(22,35);
+            if (newShieldState) {
+                do Output.printString("ON");
+            } else {
+                do Output.printString("OFF");
+            }
+            let shieldOn = newShieldState;
+            let initialShieldOn = true;
+        }
+        do drawShieldBar(rocketShield);
+        return;
+    }
+
+    /* Draws the fuel bar state according to the fuel remaining */
+    method void drawFuelBar(int rocketFuelTank) {
+        var int barPixels;
+        let barPixels = rocketFuelTank / fuelTankDicreasment;
+        if (rocketFuelTank > currentFuelTank) {
+            do Screen.setColor(true);
+            do Screen.drawRectangle(xFuel, yFuel, xFuel + barPixels, yFuel + fuelBarHight);
+        }
+        if (rocketFuelTank < currentFuelTank) {
+            do Screen.setColor(false);
+            do Screen.drawRectangle(xFuel + barPixels, yFuel, xFuel + fuelBarLength, yFuel + fuelBarHight);
+        }
+        let currentFuelTank = rocketFuelTank;
+        return;
+    }
+
+    /* Draws the shield bar state according to the fuel remaining */
+    method void drawShieldBar(int rocketShield) {
+        var int barPixels;
+        // Ensure we don't divide by zero
+        if (shieldDicreasment = 0) {
+            let shieldDicreasment = 1;
+        }
+        // Calculate pixels based on shield value
+        let barPixels = Math.min(rocketShield / shieldDicreasment, shieldBarLength);
+        
+        if (rocketShield > currentShieldLeft) {
+            do Screen.setColor(true);
+            do Screen.drawRectangle(xShield, yShield, xShield + barPixels, yShield + shieldBarHight);
+        }
+        if (rocketShield < currentShieldLeft) {
+            do Screen.setColor(false);
+            do Screen.drawRectangle(xShield + barPixels, yShield, xShield + shieldBarLength, yShield + shieldBarHight);
+        }
+        let currentShieldLeft = rocketShield;
+        return;
+    }
+
+    /* dispose memory allocation */
+    method void dispose() {
+        do Memory.deAlloc(this);
+        return;
+    }
+
+
+}

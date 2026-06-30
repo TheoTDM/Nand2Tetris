@@ -1,0 +1,107 @@
+class Obstacle {
+    field int height;              // The maximum height of the obstacle
+    field int current_height;      // The current height of the obstacle as it grows
+    field int height_inc;          // The amount by which the obstacle height increases each frame
+    field int y;                   // The current y-coordinate of the obstacle
+    field int space_size;          // The width of the gap for the rocket to pass through
+    field int space_left;          // The x-coordinate of the left side of the gap
+    field int space_right;         // The x-coordinate of the right side of the gap
+    field int screen_width;        // The width of the game screen
+    field int screen_height;       // The height of the game screen
+
+    constructor Obstacle new(int gap_offset, int space_size) {
+        let height = 5;
+        let height_inc = 1; 
+        let current_height = height_inc;
+        let y = 0;    
+        let screen_width = 512;
+        let screen_height = 236;
+        let space_size = space_size;
+        let space_left = space_between_obstacles(gap_offset); 
+        let space_right = (space_left + space_size);         
+        return this;
+    }
+
+
+    /* Get current height */
+    method int getHeightCurrent() {
+        return current_height;
+    }
+
+    /* Get height shift increment */
+    method int getHeightIncrement() {
+        return height_inc;
+    }
+
+    /* Get current y coordinate */
+    method int getYOffset() {
+        return y;
+    }
+
+    /* Get x coordinate of left of gap */
+    method int getGapLeft() {
+        return space_left;
+    }
+
+    /* Get x coordinate of right of gap */
+    method int getGapRight() {
+        return space_right;
+    }
+
+    /* Dispose of Obstacle object */
+    method void dispose() {
+        do Memory.deAlloc(this);
+        return;
+    }
+
+
+    /* Calculate the coordinate for right of left obstecale */
+    method int space_between_obstacles(int offset) {
+        var int mod;
+        let mod = (offset - ((offset / 8) * 8));
+        return (mod + 1) * 50;  // Adjusted multiplier for screen width
+    }
+
+     /* Draw Obstacle at current y offset */
+    method void draw() {
+        if (y - height_inc > 0) {
+            do Screen.setColor(false);
+            do Screen.drawRectangle(0, y - height_inc, space_left, y); // Left block
+            do Screen.drawRectangle(space_right, y - height_inc, 511, y); // Right block
+        }
+        return;
+    }
+
+    /* Shift complete obstacle downward */
+    method void shift() {
+        if (y < (screen_height - height)) {
+            do Screen.setColor(true);
+            do Screen.drawRectangle(0, y + current_height - height_inc, 
+                                  space_left, y + current_height);
+            do Screen.drawRectangle(space_right, y + current_height - height_inc,
+                                  511, y + current_height);
+        }
+        return;
+    }
+
+    /* Move Obstacle image downward. (if coords no longer on screen deletes it completly) */
+    method void moveDown() {
+        do shift();
+        
+        // current_height is either growing or shrinking
+        if (current_height < height) {
+            if (y < screen_height) {
+                let current_height = current_height + height_inc;
+            }
+        }
+       // Update the y-coordinate or finalize the obstacle's position if it reaches the bottom
+        if (y < (screen_height - 1)) {
+            let y = y + height_inc;
+        } else {
+            let y = screen_height; 
+            let current_height = current_height - height_inc; 
+        }
+        return;
+    }
+
+}

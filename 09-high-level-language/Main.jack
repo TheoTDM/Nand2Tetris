@@ -1,0 +1,17 @@
+class Main {
+    /** Initializes and starts the game */
+    function void main() {
+        var RocketEscapeGame game;
+        
+        // Create a new instance of the game
+        let game = RocketEscapeGame.new();
+        
+        // Start the game
+        do game.run();
+        
+        // Clean up when game ends
+        do game.dispose();
+        
+        return;
+    }
+}
