@@ -6,7 +6,7 @@ By **Theodore Dai Maman** and **Alma Tamir**.
 
 ## About the course
 
-The course's premise is to build a complete, working computer system from the ground up, in twelve stages, starting from a single logic gate (Nand) and ending with the ability to write and run a real program on the machine you built yourself. Every layer is built entirely out of the layer below it — nothing is taken for granted or imported from outside:
+The course's premise is to build a complete, working computer system from the ground up, in twelve stages, starting from a single logic gate (Nand) and ending with the ability to write and run a real program on the machine you built yourself. Every layer is built entirely out of the layer below it - nothing is taken for granted or imported from outside:
 
 - **Hardware (projects 1–5):** starting from Nand, build the elementary logic gates, an ALU, memory chips (registers, RAM), and finally wire them all together into a full 16-bit CPU and computer — all in HDL, simulated chip by chip.
 - **Machine language & low-level tooling (projects 4, 6):** write programs directly in Hack assembly, then build the **assembler** that translates assembly into the binary machine code the computer actually runs.
@@ -20,9 +20,9 @@ By project 11, source code written in a real (if small) high-level language comp
 
 **Rocket Escape** is project 9: an original arcade game written from scratch in Jack, running on the very computer architecture built in projects 1–11. The player pilots a rocket through obstacles with progressively narrower gaps, collecting fuel tanks to stay alive and shields for temporary protection, while a live status bar tracks fuel and score.
 
-![Rocket Escape screenshot](09-high-level-language/screenshot.png)
+<img width="1041" height="513" alt="image" src="https://github.com/user-attachments/assets/262f6c4b-3116-4540-8b22-da4c1cbdc9fb" />
 
-Gameplay video: [YouTube link here]
+Gameplay video: [[YouTube link here]](https://youtu.be/n4tQAXaZ_60)
 
 See [`09-high-level-language/`](09-high-level-language/) for the full writeup, source, and a short gameplay clip.
 
@@ -46,6 +46,6 @@ Each folder contains the solution as it was submitted for grading, the course-pr
 
 ## Running things
 
-The official Nand2Tetris tool suite (hardware simulator, CPU emulator, VM emulator, text comparer) is **not** included in this repo — download it from [nand2tetris.org](https://www.nand2tetris.org/software) to load `.hdl` files into the hardware simulator or run `.tst`/`.cmp` test scripts.
+The official Nand2Tetris tool suite (hardware simulator, CPU emulator, VM emulator, text comparer) is **not** included in this repo — you can run it in the online IDE at [Nant 2 Tetris Online IDE](https://nand2tetris.github.io/web-ide/chip/) or download it from [nand2tetris.org](https://www.nand2tetris.org/software) to load `.hdl` files into the hardware simulator or run `.tst`/`.cmp` test scripts.
 
 Projects 6-11 each ship with a small launcher script (`Assembler`, `VMtranslator`, `JackAnalyzer`, `JackCompiler`) and a `Makefile` describing how to wire it up for your own machine — see each project's README for specifics.
